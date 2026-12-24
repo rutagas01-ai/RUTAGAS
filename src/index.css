@@ -1,0 +1,77 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-navy-950: #071529;
+  --color-navy-900: #0B1F3A;
+  --color-navy-800: #102A4C;
+  --color-navy-700: #173A68;
+  --color-gold-400: #FACC15;
+  --color-gold-500: #F5B700;
+  --color-gold-600: #D99B00;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #f4f6fa;
+    color: #0b1f3a;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes radar-expand {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+}
+
+.radar-ring {
+  animation: radar-expand 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.radar-ring-delayed {
+  animation: radar-expand 2.2s cubic-bezier(0.16, 1, 0.3, 1) 1.1s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radar-ring,
+  .radar-ring-delayed {
+    animation: none;
+  }
+}
+
+.leaflet-container {
+  font-family: var(--font-sans);
+  z-index: 10;
+}
+
+.rutagas-map-pin {
+  background: transparent;
+  border: none;
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}

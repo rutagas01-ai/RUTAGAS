@@ -1,0 +1,286 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'rutagas01@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'name', 'role', 'pointsBalance', 'welcomeBonusClaimed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'role', 'pointsBalance', 'welcomeBonusClaimed', 'defaultAddress', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.role in ['cliente', 'conductor', 'admin']
+        && data.pointsBalance is int && data.pointsBalance >= 0 && data.pointsBalance <= 1000000
+        && data.welcomeBonusClaimed is bool
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && (!('defaultAddress' in data) || (data.defaultAddress is string && data.defaultAddress.size() <= 240));
+    }
+
+    function isValidDriver(data) {
+      return data.keys().hasAll(['id', 'name', 'plate', 'zone', 'isAvailable', 'accountStatus', 'walletBalance', 'lat', 'lng', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'name', 'plate', 'vehicleModel', 'zone', 'photoUrl', 'isAvailable', 'accountStatus', 'walletBalance', 'lat', 'lng', 'rating', 'completedDeliveries', 'activeOrderId', 'updatedAt'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.plate is string && data.plate.size() >= 5 && data.plate.size() <= 12
+        && data.zone is string && data.zone.size() <= 80
+        && data.isAvailable is bool
+        && data.accountStatus in ['activo', 'bloqueado', 'pendiente']
+        && data.walletBalance is int
+        && data.lat is number && data.lng is number
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['id', 'name', 'price', 'commission', 'pointsReward', 'reserveAmount', 'active'])
+        && data.keys().hasOnly(['id', 'name', 'subtitle', 'category', 'price', 'commission', 'pointsReward', 'reserveAmount', 'weightLabel', 'imageUrl', 'active', 'sortOrder'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 3 && data.name.size() <= 100
+        && data.price is int && data.price > 0 && data.price <= 5000000
+        && data.commission is int && data.commission >= 0 && data.commission <= 500000
+        && data.pointsReward is int && data.pointsReward >= 0 && data.pointsReward <= 10000
+        && data.reserveAmount is int && data.reserveAmount >= 0 && data.reserveAmount <= 500000
+        && data.active is bool;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['id', 'customerId', 'customerName', 'productId', 'productName', 'productPrice', 'commissionAmount', 'pointsReward', 'reserveAmount', 'bonusApplied', 'bonusDiscount', 'totalToCollect', 'paymentMethod', 'address', 'lat', 'lng', 'status', 'dispatchRadiusKm', 'pinHash', 'pinSalt', 'pinAttempts', 'pinLocked', 'createdAt', 'updatedAt'])
+        && !('deliveryPin' in data)
+        && isValidId(data.id)
+        && isValidId(data.customerId)
+        && data.customerName is string && data.customerName.size() <= 100
+        && data.productId is string && data.productId.size() <= 64
+        && data.productName is string && data.productName.size() <= 100
+        && data.productPrice is int && data.productPrice > 0
+        && data.commissionAmount is int && data.commissionAmount >= 0
+        && data.pointsReward is int && data.pointsReward >= 0
+        && data.reserveAmount is int && data.reserveAmount >= 0
+        && data.bonusApplied is bool
+        && data.bonusDiscount is int && data.bonusDiscount >= 0
+        && data.totalToCollect is int && data.totalToCollect >= 0
+        && data.paymentMethod == 'contra_entrega'
+        && data.address is string && data.address.size() >= 4 && data.address.size() <= 240
+        && data.lat is number && data.lng is number
+        && data.status in ['buscando_conductor', 'en_camino', 'llego', 'entregado', 'cancelado']
+        && data.dispatchRadiusKm is number && data.dispatchRadiusKm > 0 && data.dispatchRadiusKm <= 50
+        && data.pinHash is string && data.pinHash.size() <= 128
+        && data.pinSalt is string && data.pinSalt.size() <= 64
+        && data.pinAttempts is int && data.pinAttempts >= 0 && data.pinAttempts <= 5
+        && data.pinLocked is bool
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    function isValidOrderSecret(data) {
+      return data.keys().hasAll(['orderId', 'customerId', 'deliveryPin', 'createdAt'])
+        && data.keys().hasOnly(['orderId', 'customerId', 'deliveryPin', 'createdAt'])
+        && isValidId(data.orderId)
+        && isValidId(data.customerId)
+        && data.deliveryPin is string && data.deliveryPin.matches('^[0-9]{4}$')
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['id', 'orderId', 'senderId', 'senderRole', 'senderName', 'text', 'createdAt'])
+        && data.keys().hasOnly(['id', 'orderId', 'senderId', 'senderRole', 'senderName', 'text', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.orderId)
+        && isValidId(data.senderId)
+        && data.senderRole in ['cliente', 'conductor', 'admin']
+        && data.senderName is string && data.senderName.size() <= 100
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 500
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidWalletTx(data) {
+      return data.keys().hasAll(['id', 'driverId', 'type', 'amount', 'balanceAfter', 'note', 'createdAt'])
+        && data.keys().hasOnly(['id', 'driverId', 'orderId', 'type', 'amount', 'balanceAfter', 'note', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.driverId)
+        && data.type in ['recarga_admin', 'comision_pedido', 'reembolso_bono']
+        && data.amount is int
+        && data.balanceAfter is int
+        && data.note is string && data.note.size() <= 240
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidPointsTx(data) {
+      return data.keys().hasAll(['id', 'userId', 'type', 'points', 'copValue', 'note', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'orderId', 'type', 'points', 'copValue', 'note', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.type in ['bienvenida', 'entrega_ganada', 'bono_redimido', 'ajuste_admin']
+        && data.points is int
+        && data.copValue is int
+        && data.note is string && data.note.size() <= 240
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidLoyaltySettings(data) {
+      return data.keys().hasAll(['id', 'pointValueCop', 'redemptionGoalPoints', 'bonusValueCop', 'welcomeBonusPoints', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'pointValueCop', 'redemptionGoalPoints', 'bonusValueCop', 'welcomeBonusPoints', 'updatedAt'])
+        && isValidId(data.id)
+        && data.pointValueCop is int && data.pointValueCop >= 1
+        && data.redemptionGoalPoints is int && data.redemptionGoalPoints >= 10
+        && data.bonusValueCop is int && data.bonusValueCop >= 100
+        && data.welcomeBonusPoints is int && data.welcomeBonusPoints >= 0
+        && data.updatedAt is string && data.updatedAt.size() <= 64;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isVerified() && isValidUser(incoming())
+        && incoming().uid == request.auth.uid
+        && (incoming().role == 'cliente' || isAdmin());
+      allow update: if isValidId(userId) && isVerified() && isValidUser(incoming()) && (
+        isAdmin() || (
+          isOwner(userId)
+          && incoming().uid == existing().uid
+          && incoming().role == existing().role
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'defaultAddress', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /drivers/{driverId} {
+      allow get: if isValidId(driverId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(driverId) && isAdmin() && isValidDriver(incoming());
+      allow update: if isValidId(driverId) && isVerified() && isValidDriver(incoming()) && (
+        isAdmin() || (
+          existing().userId == request.auth.uid
+          && incoming().diff(existing()).affectedKeys().hasOnly(['isAvailable', 'lat', 'lng', 'activeOrderId', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(driverId);
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create, update: if isValidId(productId) && isAdmin() && isValidProduct(incoming());
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (
+        isAdmin() || existing().customerId == request.auth.uid || existing().driverId == request.auth.uid || existing().status == 'buscando_conductor'
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() || resource.data.customerId == request.auth.uid || resource.data.driverId == request.auth.uid || resource.data.status == 'buscando_conductor'
+      );
+      allow create: if isValidId(orderId) && isVerified() && isValidOrder(incoming())
+        && incoming().customerId == request.auth.uid
+        && incoming().status == 'buscando_conductor';
+      allow update: if isValidId(orderId) && isVerified() && isValidOrder(incoming()) && (
+        isAdmin() || (
+          !(existing().status in ['entregado', 'cancelado'])
+          && incoming().customerId == existing().customerId
+          && incoming().createdAt == existing().createdAt
+          && (
+            (existing().status == 'buscando_conductor' && incoming().status == 'en_camino'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['driverId', 'driverName', 'driverPlate', 'driverPhotoUrl', 'status', 'distanceKmAtAccept', 'acceptedAt', 'updatedAt']))
+            ||
+            (existing().driverId == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'pinAttempts', 'pinLocked', 'deliveredAt', 'updatedAt']))
+            ||
+            (existing().customerId == request.auth.uid && incoming().status == 'cancelado'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'cancelReason', 'updatedAt']))
+          )
+        )
+      );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // Strict Blind PIN Isolation: ONLY the owning customer and Admin can read order_secrets.
+    match /order_secrets/{orderId} {
+      allow get: if isValidId(orderId) && isVerified() && (
+        isAdmin() || existing().customerId == request.auth.uid
+      );
+      allow list: if isAdmin();
+      allow create: if isValidId(orderId) && isVerified() && isValidOrderSecret(incoming())
+        && incoming().customerId == request.auth.uid
+        && incoming().orderId == orderId;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /messages/{messageId} {
+      allow get: if isValidId(messageId) && isSignedIn() && (
+        isAdmin()
+        || existing().senderId == request.auth.uid
+        || get(/databases/$(database)/documents/orders/$(existing().orderId)).data.customerId == request.auth.uid
+        || get(/databases/$(database)/documents/orders/$(existing().orderId)).data.driverId == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() || resource.data.senderId == request.auth.uid
+      );
+      allow create: if isValidId(messageId) && isVerified() && isValidMessage(incoming())
+        && incoming().senderId == request.auth.uid
+        && exists(/databases/$(database)/documents/orders/$(incoming().orderId));
+      allow update, delete: if isAdmin() && isValidId(messageId);
+    }
+
+    match /wallet_transactions/{txId} {
+      allow get: if isValidId(txId) && isVerified() && (isAdmin() || existing().driverId == request.auth.uid);
+      allow list: if isVerified() && (isAdmin() || resource.data.driverId == request.auth.uid);
+      allow create: if isValidId(txId) && isAdmin() && isValidWalletTx(incoming());
+      allow update, delete: if false;
+    }
+
+    match /points_transactions/{txId} {
+      allow get: if isValidId(txId) && isVerified() && (isAdmin() || existing().userId == request.auth.uid);
+      allow list: if isVerified() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create: if isValidId(txId) && isAdmin() && isValidPointsTx(incoming());
+      allow update, delete: if false;
+    }
+
+    match /loyalty_settings/{settingId} {
+      allow get, list: if true;
+      allow create, update: if isValidId(settingId) && isAdmin() && isValidLoyaltySettings(incoming());
+      allow delete: if false;
+    }
+
+    match /test/{docId} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+  }
+}

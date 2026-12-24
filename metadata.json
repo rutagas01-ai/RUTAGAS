@@ -1,0 +1,6 @@
+{
+  "name": "RutaGas",
+  "description": "Pedidos de gas propano a domicilio en Soacha y Bogotá. El camión más cercano, en minutos.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

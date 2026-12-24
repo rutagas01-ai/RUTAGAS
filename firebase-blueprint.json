@@ -1,0 +1,219 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Perfil de usuario registrado en RutaGas con rol y saldo de Puntos RutaGas.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["cliente", "conductor", "admin"] },
+        "pointsBalance": { "type": "integer" },
+        "welcomeBonusClaimed": { "type": "boolean" },
+        "defaultAddress": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "role", "pointsBalance", "welcomeBonusClaimed", "createdAt", "updatedAt"]
+    },
+    "Driver": {
+      "title": "Driver",
+      "description": "Conductor verificado con vehículo, coordenadas GPS y saldo prepago de comisiones.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "plate": { "type": "string", "minLength": 5, "maxLength": 12 },
+        "vehicleModel": { "type": "string", "maxLength": 80 },
+        "zone": { "type": "string", "maxLength": 80 },
+        "photoUrl": { "type": "string", "maxLength": 300 },
+        "isAvailable": { "type": "boolean" },
+        "accountStatus": { "type": "string", "enum": ["activo", "bloqueado", "pendiente"] },
+        "walletBalance": { "type": "integer" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "rating": { "type": "number" },
+        "completedDeliveries": { "type": "integer" },
+        "activeOrderId": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "plate", "zone", "isAvailable", "accountStatus", "walletBalance", "lat", "lng", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Catálogo fijo de 4 productos de gas propano editables por el administrador.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "subtitle": { "type": "string", "maxLength": 140 },
+        "category": { "type": "string", "enum": ["hogar", "comercial", "accesorio"] },
+        "price": { "type": "integer" },
+        "commission": { "type": "integer" },
+        "pointsReward": { "type": "integer" },
+        "reserveAmount": { "type": "integer" },
+        "weightLabel": { "type": "string", "maxLength": 24 },
+        "imageUrl": { "type": "string", "maxLength": 300 },
+        "active": { "type": "boolean" },
+        "sortOrder": { "type": "integer" }
+      },
+      "required": ["id", "name", "price", "commission", "pointsReward", "reserveAmount", "active"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Pedido público de gas propano sin incluir el PIN en texto plano (blindado en order_secrets).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "maxLength": 100 },
+        "driverId": { "type": "string", "maxLength": 128 },
+        "driverName": { "type": "string", "maxLength": 100 },
+        "driverPlate": { "type": "string", "maxLength": 12 },
+        "driverPhotoUrl": { "type": "string", "maxLength": 300 },
+        "productId": { "type": "string", "maxLength": 64 },
+        "productName": { "type": "string", "maxLength": 100 },
+        "productPrice": { "type": "integer" },
+        "commissionAmount": { "type": "integer" },
+        "pointsReward": { "type": "integer" },
+        "reserveAmount": { "type": "integer" },
+        "bonusApplied": { "type": "boolean" },
+        "bonusDiscount": { "type": "integer" },
+        "bonusPointsUsed": { "type": "integer" },
+        "totalToCollect": { "type": "integer" },
+        "paymentMethod": { "type": "string", "enum": ["contra_entrega"] },
+        "address": { "type": "string", "minLength": 4, "maxLength": 240 },
+        "reference": { "type": "string", "maxLength": 160 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "zone": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["buscando_conductor", "en_camino", "llego", "entregado", "cancelado"] },
+        "dispatchRadiusKm": { "type": "number" },
+        "pinHash": { "type": "string", "maxLength": 128 },
+        "pinSalt": { "type": "string", "maxLength": 64 },
+        "pinAttempts": { "type": "integer" },
+        "pinLocked": { "type": "boolean" },
+        "cancelReason": { "type": "string", "maxLength": 240 },
+        "distanceKmAtAccept": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "acceptedAt": { "type": "string", "format": "date-time" },
+        "deliveredAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "customerId", "customerName", "productId", "productName", "productPrice", "commissionAmount", "pointsReward", "reserveAmount", "bonusApplied", "bonusDiscount", "totalToCollect", "paymentMethod", "address", "lat", "lng", "status", "dispatchRadiusKm", "pinHash", "pinSalt", "pinAttempts", "pinLocked", "createdAt", "updatedAt"]
+    },
+    "OrderSecret": {
+      "title": "OrderSecret",
+      "description": "Documento aislado con el código PIN de 4 dígitos. Legible únicamente por el cliente dueño y el administrador.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deliveryPin": { "type": "string", "minLength": 4, "maxLength": 4, "pattern": "^[0-9]{4}$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "customerId", "deliveryPin", "createdAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Mensaje de chat interno vinculado a un pedido para proteger los teléfonos reales.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderRole": { "type": "string", "enum": ["cliente", "conductor", "admin"] },
+        "senderName": { "type": "string", "maxLength": 100 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderId", "senderId", "senderRole", "senderName", "text", "createdAt"]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Movimiento del saldo prepago de comisiones de un conductor.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "driverId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["recarga_admin", "comision_pedido", "reembolso_bono"] },
+        "amount": { "type": "integer" },
+        "balanceAfter": { "type": "integer" },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "driverId", "type", "amount", "balanceAfter", "note", "createdAt"]
+    },
+    "PointsTransaction": {
+      "title": "PointsTransaction",
+      "description": "Movimiento de Puntos RutaGas (bienvenida, ganados por entrega, redimidos).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["bienvenida", "entrega_ganada", "bono_redimido", "ajuste_admin"] },
+        "points": { "type": "integer" },
+        "copValue": { "type": "integer" },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "type", "points", "copValue", "note", "createdAt"]
+    },
+    "LoyaltySettings": {
+      "title": "LoyaltySettings",
+      "description": "Parámetros globales del programa Puntos RutaGas configurables por el administrador.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "pointValueCop": { "type": "integer" },
+        "redemptionGoalPoints": { "type": "integer" },
+        "bonusValueCop": { "type": "integer" },
+        "welcomeBonusPoints": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "pointValueCop", "redemptionGoalPoints", "bonusValueCop", "welcomeBonusPoints", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Perfiles privados de clientes, conductores y administradores."
+    },
+    "/drivers/{driverId}": {
+      "schema": { "$ref": "#/entities/Driver" },
+      "description": "Conductores registrados, ubicación GPS en vivo y saldo prepago."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Catálogo fijo de 4 productos de RutaGas."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Pedidos activos e históricos sin el campo sensible deliveryPin."
+    },
+    "/order_secrets/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderSecret" },
+      "description": "Códigos PIN de entrega aislados (blindados contra lectura de conductores)."
+    },
+    "/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Mensajes del chat interno entre cliente y conductor por pedido."
+    },
+    "/wallet_transactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "Historial de recargas, comisiones y reembolsos de bono de conductores."
+    },
+    "/points_transactions/{txId}": {
+      "schema": { "$ref": "#/entities/PointsTransaction" },
+      "description": "Historial de Puntos RutaGas de cada cliente."
+    },
+    "/loyalty_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/LoyaltySettings" },
+      "description": "Configuración editable del programa de fidelización."
+    }
+  }
+}
